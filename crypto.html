@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Crypto Tracker — Binance</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>:root{--accent:#f7931a;--accent-dim:rgba(247,147,26,.12);--accent-border:rgba(247,147,26,.35)}.brand-icon{background:linear-gradient(135deg,#f7931a,#ff6b00)}</style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <div class="brand">
+            <div class="brand-icon">₿</div>
+            <div class="brand-txt"><div class="brand-name">Crypto Tracker</div><div class="brand-sub">Binance · Performance Indexée</div></div>
+        </div>
+        <div class="divider"></div>
+        <div class="header-right">
+            <div class="status-dot"></div>
+            <div class="status-txt" id="status-txt">Connecting...</div>
+            <div class="divider"></div>
+            <a class="nav-link" href="index.html">AU GOLD</a>
+            <a class="nav-link active" href="crypto.html">₿ CRYPTO</a>
+            <a class="nav-link" href="etf.html">📊 ETF</a>
+            <a class="nav-link" href="stocks.html">📈 ACTIONS</a>
+        </div>
+    </div>
+    <div class="tf-bar">
+        <button class="tf-btn" data-interval="1m" data-limit="60">1H</button>
+        <button class="tf-btn" data-interval="5m" data-limit="48">4H</button>
+        <button class="tf-btn active" data-interval="5m" data-limit="288">1D</button>
+        <button class="tf-btn" data-interval="1h" data-limit="168">1W</button>
+        <button class="tf-btn" data-interval="4h" data-limit="180">1M</button>
+        <button class="tf-btn" data-interval="12h" data-limit="180">3M</button>
+        <button class="tf-btn" data-interval="1d" data-limit="180">6M</button>
+        <button class="tf-btn" data-interval="1d" data-limit="365">1Y</button>
+        <div class="tf-sep"></div>
+        <button class="mode-btn" id="mode-abs" onclick="setMode('abs')">Prix absolu</button>
+        <button class="mode-btn active" id="mode-idx" onclick="setMode('idx')">Indexé (base 100)</button>
+        <div class="tf-right" id="tf-last">—</div>
+    </div>
+    <div class="chips-bar" id="chips-bar">
+        <button class="add-chip" onclick="openAddModal()">+ AJOUTER</button>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+    <div class="chart-section" id="chart-wrap">
+        <div class="chart-header">
+            <span class="chart-title" id="chart-subtitle">Base 100 au début de la période — valeurs > 100 = hausse</span>
+            <span class="chart-pts" id="chart-pts"></span>
+        </div>
+        <canvas id="perfCanvas"></canvas>
+    </div>
+    <div class="grid-cards" id="grid-cards"></div>
+</div>
+<div id="toasts"></div>
+<div class="overlay" id="add-overlay" onclick="if(event.target===this)closeAddModal()">
+    <div class="modal">
+        <div class="modal-top"><div class="modal-title">Ajouter une crypto</div><button class="modal-close" onclick="closeAddModal()">CLOSE</button></div>
+        <div class="modal-body">
+            <input class="search-input" id="item-search" placeholder="Rechercher (BTC, Ethereum, SOL...)" oninput="renderItemList()">
+            <div class="cat-bar" id="cat-filters"></div>
+            <div class="opt-list" id="item-list"></div>
+        </div>
+    </div>
+</div>
+<script src="tracker.js"></script>
+<script src="crypto.js"></script>
+</body>
+</html>
