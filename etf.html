@@ -1,68 +1,98 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>ETF Tracker — TwelveData</title>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared.css">
-<style>:root{--accent:#4fc3f7;--accent-dim:rgba(79,195,247,.12);--accent-border:rgba(79,195,247,.35)}.brand-icon{background:linear-gradient(135deg,#4fc3f7,#0288d1)}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ETF Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+:root{
+  --accent:#2eaa72;--accent-dim:rgba(46,170,114,.1);--accent-border:rgba(46,170,114,.28);
+  --line:rgba(46,170,114,.08);--line2:rgba(46,170,114,.16);
+}
+</style>
 </head>
 <body>
 <div class="app">
-    <div class="header">
-        <div class="brand">
-            <div class="brand-icon">ETF</div>
-            <div class="brand-txt"><div class="brand-name">ETF Tracker</div><div class="brand-sub">TwelveData · Performance Indexée</div></div>
-        </div>
-        <div class="divider"></div>
-        <div class="header-right">
-            <div class="status-dot"></div>
-            <div class="status-txt" id="status-txt">Connecting...</div>
-            <div class="divider"></div>
-            <a class="nav-link" href="index.html">AU GOLD</a>
-            <a class="nav-link" href="crypto.html">₿ CRYPTO</a>
-            <a class="nav-link active" href="etf.html">📊 ETF</a>
-            <a class="nav-link" href="stocks.html">📈 ACTIONS</a>
-        </div>
+
+  <div class="header">
+    <a class="brand" href="hub.html">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#2eaa72,#5cd6a0)">ETF</div>
+      <div class="brand-txt">
+        <div class="brand-name">ETF Tracker</div>
+        <div class="brand-sub">TwelveData · Cache intelligent</div>
+      </div>
+    </a>
+    <div class="h-divider"></div>
+    <nav class="header-right">
+      <a class="nav-link" href="hub.html">Hub</a>
+      <a class="nav-link" href="gold.html">Or</a>
+      <a class="nav-link" href="crypto.html">Crypto</a>
+      <a class="nav-link active" href="etf.html">ETF</a>
+      <a class="nav-link" href="stocks.html">Actions</a>
+    </nav>
+    <div class="h-divider"></div>
+    <div class="status-pill">
+      <div class="status-dot idle" id="status-dot"></div>
+      <span class="status-txt" id="status-txt">Chargement…</span>
     </div>
-    <div class="tf-bar">
-        <button class="tf-btn" data-interval="5min" data-outputsize="78">1D</button>
-        <button class="tf-btn" data-interval="30min" data-outputsize="80">5D</button>
-        <button class="tf-btn active" data-interval="1h" data-outputsize="168">1M</button>
-        <button class="tf-btn" data-interval="4h" data-outputsize="135">3M</button>
-        <button class="tf-btn" data-interval="1day" data-outputsize="180">6M</button>
-        <button class="tf-btn" data-interval="1day" data-outputsize="365">1Y</button>
-        <button class="tf-btn" data-interval="1week" data-outputsize="260">5Y</button>
-        <div class="tf-sep"></div>
-        <button class="mode-btn" id="mode-abs" onclick="setMode('abs')">Prix absolu</button>
-        <button class="mode-btn active" id="mode-idx" onclick="setMode('idx')">Indexé (base 100)</button>
-        <div class="tf-right" id="tf-last">—</div>
+    <span class="market-badge" id="market-status">—</span>
+  </div>
+
+  <div class="chips-bar" id="chips-bar">
+    <button class="add-chip" onclick="openAddModal()">+ Ajouter</button>
+  </div>
+
+  <div class="tf-bar">
+    <button class="tf-btn" data-interval="15min" data-outputsize="96">15m</button>
+    <button class="tf-btn" data-interval="1h" data-outputsize="168">1H</button>
+    <button class="tf-btn active" data-interval="1day" data-outputsize="30">1M</button>
+    <button class="tf-btn" data-interval="1week" data-outputsize="52">1A</button>
+    <div class="tf-sep"></div>
+    <button class="mode-btn active" id="mode-idx" onclick="setMode('idx')">Base 100</button>
+    <button class="mode-btn" id="mode-abs" onclick="setMode('abs')">Prix</button>
+    <div class="tf-sep"></div>
+    <button class="mode-btn active" id="view-cards" onclick="setView('cards')">Cartes</button>
+    <button class="mode-btn" id="view-heat" onclick="setView('heatmap')">Heatmap</button>
+    <span class="tf-right" id="tf-last"></span>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+
+  <div class="chart-section" id="chart-wrap">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Performance comparative</div>
+        <div style="font-size:9px;color:var(--txt3);margin-top:2px" id="chart-subtitle">Base 100 au début de la période</div>
+      </div>
+      <span class="chart-pts" id="chart-pts"></span>
     </div>
-    <div class="chips-bar" id="chips-bar">
-        <button class="add-chip" onclick="openAddModal()">+ AJOUTER</button>
-    </div>
-    <div class="error-msg" id="error-msg"></div>
-    <div class="chart-section" id="chart-wrap">
-        <div class="chart-header">
-            <span class="chart-title" id="chart-subtitle">Base 100 au début de la période — valeurs > 100 = hausse</span>
-            <span class="chart-pts" id="chart-pts"></span>
-        </div>
-        <canvas id="perfCanvas"></canvas>
-    </div>
-    <div class="grid-cards" id="grid-cards"></div>
+    <canvas id="perfCanvas" style="height:380px"></canvas>
+  </div>
+
+  <div class="grid-cards" id="grid-cards"></div>
+  <div class="heatmap" id="heatmap-grid" style="display:none"></div>
+
 </div>
-<div id="toasts"></div>
+
 <div class="overlay" id="add-overlay" onclick="if(event.target===this)closeAddModal()">
-    <div class="modal">
-        <div class="modal-top"><div class="modal-title">Ajouter un ETF</div><button class="modal-close" onclick="closeAddModal()">CLOSE</button></div>
-        <div class="modal-body">
-            <input class="search-input" id="item-search" placeholder="Rechercher (SPY, MSCI World, Nasdaq...)" oninput="renderItemList()">
-            <div class="cat-bar" id="cat-filters"></div>
-            <div class="opt-list" id="item-list"></div>
-        </div>
+  <div class="modal">
+    <div class="modal-top">
+      <div class="modal-title">Ajouter un ETF</div>
+      <button class="modal-close" onclick="closeAddModal()">FERMER</button>
     </div>
+    <div class="modal-body">
+      <input class="search-input" id="item-search" placeholder="Rechercher…" oninput="renderItemList()">
+      <div class="cat-bar" id="cat-filters"></div>
+      <div class="opt-list" id="item-list"></div>
+    </div>
+  </div>
 </div>
-<script src="tracker.js"></script>
+
+<div id="toasts"></div>
+<script src="cache.js"></script>
+<script src="engine.js"></script>
 <script src="etf.js"></script>
 </body>
 </html>

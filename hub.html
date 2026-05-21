@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Market Hub — Tableau de bord</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+:root{
+  --accent:#5c6fe0;--accent-dim:rgba(92,111,224,.1);--accent-border:rgba(92,111,224,.28);
+  --line:rgba(92,111,224,.08);--line2:rgba(92,111,224,.16);
+}
+
+/* ── Hero price grid ── */
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:32px}
+
+.asset-card{
+  background:var(--bg1);border:1px solid var(--line2);border-radius:16px;
+  padding:22px 22px 18px;position:relative;overflow:hidden;
+  box-shadow:var(--shadow-sm);transition:all .25s;
+  text-decoration:none;display:block;
+}
+.asset-card:hover{box-shadow:var(--shadow);transform:translateY(-3px)}
+.asset-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--card-color),var(--card-color2,var(--card-color)));
+  opacity:.7;
+}
+.ac-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.ac-icon{
+  width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:800;font-size:13px;color:#fff;
+  flex-shrink:0;
+}
+.ac-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--txt3)}
+.ac-name{font-weight:800;font-size:15px;color:var(--txt);margin-top:1px}
+.ac-price{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--txt);letter-spacing:-.02em;margin-bottom:4px}
+.ac-change{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.ac-spark canvas{width:100%;height:50px;display:block}
+
+/* ── Stats row below assets ── */
+.hub-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:32px}
+.stat-pill{
+  background:var(--bg1);border:1px solid var(--line2);border-radius:12px;
+  padding:14px 16px;box-shadow:var(--shadow-sm);
+}
+.sp-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:4px}
+.sp-val{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--txt)}
+.sp-sub{font-size:10px;color:var(--txt3);margin-top:2px}
+
+/* ── Mini leaderboard ── */
+.leaderboard{
+  background:var(--bg1);border:1px solid var(--line2);border-radius:16px;
+  padding:20px;box-shadow:var(--shadow-sm);margin-bottom:32px;
+}
+.lb-row{
+  display:flex;align-items:center;gap:12px;padding:9px 0;
+  border-bottom:1px solid var(--line);transition:background .15s;
+  border-radius:8px;padding-left:8px;padding-right:8px;cursor:default;
+}
+.lb-row:last-child{border-bottom:none}
+.lb-row:hover{background:var(--bg2)}
+.lb-rank{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--txt3);width:24px;text-align:center;flex-shrink:0}
+.lb-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:800;font-size:9px;color:#fff;flex-shrink:0}
+.lb-name{flex:1;font-weight:600;font-size:13px;color:var(--txt)}
+.lb-sym{font-family:var(--mono);font-size:10px;color:var(--txt3);margin-top:1px}
+.lb-price{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--txt2);margin-left:auto}
+.lb-change{font-family:var(--mono);font-size:11px;font-weight:700;width:72px;text-align:right;flex-shrink:0}
+
+/* ── Fear & Greed ── */
+.fg-widget{
+  background:var(--bg1);border:1px solid var(--line2);border-radius:16px;
+  padding:20px;box-shadow:var(--shadow-sm);text-align:center;
+}
+.fg-arc-wrap{position:relative;width:140px;height:80px;margin:0 auto 8px}
+.fg-arc-wrap canvas{display:block}
+.fg-value{font-family:var(--mono);font-size:32px;font-weight:800;position:absolute;bottom:0;left:50%;transform:translateX(-50%);color:var(--txt)}
+.fg-label{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--txt2);text-transform:uppercase}
+.fg-sub{font-size:10px;color:var(--txt3);margin-top:4px}
+
+/* ── Grid layout ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+@media(max-width:600px){.hub-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <a class="brand" href="hub.html">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#5c6fe0,#9b8ef0)">M</div>
+      <div class="brand-txt">
+        <div class="brand-name">Market Hub</div>
+        <div class="brand-sub">Tableau de bord</div>
+      </div>
+    </a>
+    <div class="h-divider"></div>
+    <nav class="header-right">
+      <a class="nav-link active" href="hub.html">Hub</a>
+      <a class="nav-link" href="gold.html" style="--accent:#c0891a;--accent-dim:rgba(192,137,26,.1);--accent-border:rgba(192,137,26,.3)">Or</a>
+      <a class="nav-link" href="crypto.html">Crypto</a>
+      <a class="nav-link" href="etf.html" style="--accent:#2eaa72;--accent-dim:rgba(46,170,114,.1);--accent-border:rgba(46,170,114,.3)">ETF</a>
+      <a class="nav-link" href="stocks.html" style="--accent:#d94f63;--accent-dim:rgba(217,79,99,.1);--accent-border:rgba(217,79,99,.3)">Actions</a>
+    </nav>
+    <div class="h-divider"></div>
+    <div class="status-pill">
+      <div class="status-dot" id="hub-dot"></div>
+      <span class="status-txt" id="hub-status">Chargement…</span>
+    </div>
+    <span class="market-badge" id="market-status">—</span>
+  </div>
+
+  <!-- ASSET CARDS -->
+  <div class="section-title">Actifs en temps réel</div>
+  <div class="hub-grid">
+    <!-- Gold -->
+    <a class="asset-card" href="gold.html" style="--card-color:#c0891a;--card-color2:#e8a820">
+      <div class="ac-header">
+        <div class="ac-icon" style="background:linear-gradient(135deg,#c0891a,#e8a820)">XAU</div>
+        <div><div class="ac-label">Métal précieux</div><div class="ac-name">Or · XAU/USD</div></div>
+      </div>
+      <div class="ac-price" id="hub-gold-price">— —</div>
+      <div class="ac-change">
+        <span class="pill flat" id="hub-gold-change">—</span>
+        <span style="font-size:9px;color:var(--txt3);font-family:var(--mono)">temps réel</span>
+      </div>
+      <div class="ac-spark"><canvas id="spark-gold" height="50"></canvas></div>
+    </a>
+    <!-- BTC -->
+    <a class="asset-card" href="crypto.html" style="--card-color:#f7931a;--card-color2:#ffb347">
+      <div class="ac-header">
+        <div class="ac-icon" style="background:linear-gradient(135deg,#f7931a,#ffb347)">₿</div>
+        <div><div class="ac-label">Crypto</div><div class="ac-name">Bitcoin · BTC</div></div>
+      </div>
+      <div class="ac-price" id="hub-btc-price">— —</div>
+      <div class="ac-change">
+        <span class="pill flat" id="hub-btc-change">—</span>
+        <span style="font-size:9px;color:var(--txt3);font-family:var(--mono)">Binance</span>
+      </div>
+      <div class="ac-spark"><canvas id="spark-btc" height="50"></canvas></div>
+    </a>
+    <!-- SPY -->
+    <a class="asset-card" href="etf.html" style="--card-color:#2eaa72;--card-color2:#5cd6a0">
+      <div class="ac-header">
+        <div class="ac-icon" style="background:linear-gradient(135deg,#2eaa72,#5cd6a0)">SPY</div>
+        <div><div class="ac-label">ETF</div><div class="ac-name">S&amp;P 500 · SPDR</div></div>
+      </div>
+      <div class="ac-price" id="hub-spy-price">— —</div>
+      <div class="ac-change">
+        <span class="pill flat" id="hub-spy-change">—</span>
+        <span style="font-size:9px;color:var(--txt3);font-family:var(--mono)" id="hub-spy-cache">—</span>
+      </div>
+      <div class="ac-spark"><canvas id="spark-spy" height="50"></canvas></div>
+    </a>
+    <!-- NVDA -->
+    <a class="asset-card" href="stocks.html" style="--card-color:#d94f63;--card-color2:#f07080">
+      <div class="ac-header">
+        <div class="ac-icon" style="background:linear-gradient(135deg,#d94f63,#f07080)">NVDA</div>
+        <div><div class="ac-label">Actions</div><div class="ac-name">Nvidia · NVDA</div></div>
+      </div>
+      <div class="ac-price" id="hub-nvda-price">— —</div>
+      <div class="ac-change">
+        <span class="pill flat" id="hub-nvda-change">—</span>
+        <span style="font-size:9px;color:var(--txt3);font-family:var(--mono)" id="hub-nvda-cache">—</span>
+      </div>
+      <div class="ac-spark"><canvas id="spark-nvda" height="50"></canvas></div>
+    </a>
+  </div>
+
+  <!-- TWO COLUMN: top movers + fear & greed -->
+  <div class="two-col">
+    <!-- Crypto Top Movers -->
+    <div class="leaderboard">
+      <div class="section-title" style="margin-bottom:16px">Top Crypto 24h</div>
+      <div id="crypto-movers"><div style="text-align:center;padding:20px;color:var(--txt3);font-size:12px">Chargement…</div></div>
+    </div>
+
+    <!-- Fear & Greed + Market stats -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="fg-widget">
+        <div class="section-title" style="margin-bottom:16px;justify-content:center">Fear &amp; Greed — Crypto</div>
+        <div class="fg-arc-wrap">
+          <canvas id="fg-canvas" width="140" height="80"></canvas>
+          <div class="fg-value" id="fg-value">—</div>
+        </div>
+        <div class="fg-label" id="fg-label">—</div>
+        <div class="fg-sub" id="fg-sub">—</div>
+      </div>
+      <div class="hub-stats" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+        <div class="stat-pill">
+          <div class="sp-label">Dominance BTC</div>
+          <div class="sp-val" id="btc-dom">—%</div>
+          <div class="sp-sub">du marché crypto</div>
+        </div>
+        <div class="stat-pill">
+          <div class="sp-label">ETH/BTC</div>
+          <div class="sp-val" id="eth-btc-ratio">—</div>
+          <div class="sp-sub">ratio de force relative</div>
+        </div>
+        <div class="stat-pill">
+          <div class="sp-label">Or (aujourd'hui)</div>
+          <div class="sp-val" id="gold-day-chg">—</div>
+          <div class="sp-sub">variation journalière</div>
+        </div>
+        <div class="stat-pill">
+          <div class="sp-label">Alt Season</div>
+          <div class="sp-val" id="alt-season">—</div>
+          <div class="sp-sub">indice altcoins</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance comparative -->
+  <div class="section-title">Performance comparative — 7 jours</div>
+  <div class="chart-section" id="chart-wrap">
+    <div class="chart-header">
+      <span class="chart-title">Base 100 · actifs sélectionnés</span>
+      <span class="chart-pts" id="hub-chart-pts"></span>
+    </div>
+    <canvas id="hub-canvas" style="width:100%;height:260px;display:block;cursor:crosshair"></canvas>
+  </div>
+
+</div>
+<div id="toasts"></div>
+
+<script src="cache.js"></script>
+<script>
+const GOLD_KEY   = 'fce1f154a8d4840688655f339545ffad09d8709509b7f4610e619e19e3566b7a';
+const GOLD_URL   = 'https://api.gold-api.com';
+const BINANCE    = 'https://api.binance.com/api/v3';
+const TD_KEY     = 'd67deaed19fa4d28804f33f48c953048';
+const TD_API     = 'https://api.twelvedata.com';
+
+const $ = id => document.getElementById(id);
+const fmtUS = (v,d=2) => (+v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtPrice = v => v >= 1000 ? '$'+fmtUS(v,2) : v >= 1 ? '$'+fmtUS(v,4) : '$'+fmtUS(v,6);
+
+let hubData = {};
+let hubMouseX = null, hubMouseY = null;
+
+/* ── Render price card ── */
+function setPriceCard(id, price, pct, cachelabel) {
+  const pEl = $(id+'-price'), cEl = $(id+'-change'), caEl = $(id+'-cache');
+  if (pEl) pEl.textContent = fmtPrice(price);
+  if (cEl) {
+    const isUp = pct >= 0;
+    cEl.className = 'pill ' + (isUp ? 'up' : 'dn');
+    cEl.textContent = (isUp ? '+' : '') + pct.toFixed(2) + '%';
+  }
+  if (caEl && cachelabel) caEl.textContent = cachelabel;
+}
+
+/* ── Draw mini spark on hub ── */
+function drawHubSpark(id, klines, color) {
+  const cv = $('spark-' + id);
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.parentElement.clientWidth || 240, H = 50;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const pts = klines.map(k => k.c);
+  if (pts.length < 2) return;
+  const mn = Math.min(...pts), mx = Math.max(...pts), rng = (mx - mn) || 1;
+  const X = i => (i / (pts.length - 1)) * W;
+  const Y = v => H - ((v - mn) / rng) * (H - 4) - 2;
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, color + '35'); grad.addColorStop(1, color + '00');
+  ctx.beginPath(); ctx.moveTo(X(0), H);
+  pts.forEach((p, i) => ctx.lineTo(X(i), Y(p)));
+  ctx.lineTo(X(pts.length - 1), H); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p)) : ctx.moveTo(X(i), Y(p)));
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+}
+
+/* ── Fetch Gold ── */
+async function fetchGold() {
+  try {
+    const d = await fetch(GOLD_URL + '/price/XAU', { headers: { 'x-api-key': GOLD_KEY } }).then(r => r.json());
+    if (!d.price) return;
+    hubData.gold = { price: d.price, pct: d.chp || 0 };
+    setPriceCard('hub-gold', d.price, d.chp || 0);
+    $('gold-day-chg').textContent = (d.chp >= 0 ? '+' : '') + (d.chp || 0).toFixed(2) + '%';
+    $('gold-day-chg').style.color = d.chp >= 0 ? 'var(--up)' : 'var(--dn)';
+
+    // Historical sparkline
+    const cacheKey = 'hub_gold_spark';
+    let klines = Cache.get(cacheKey);
+    if (!klines) {
+      const hist = await fetch(`${TD_API}/time_series?symbol=XAU/USD&interval=1h&outputsize=168&apikey=${TD_KEY}`).then(r => r.json());
+      if (hist.values) {
+        klines = hist.values.reverse().map(v => ({ t: new Date(v.datetime).getTime(), c: +v.close }));
+        Cache.set(cacheKey, klines, 30 * 60_000);
+      }
+    }
+    if (klines) { hubData.goldKlines = klines; drawHubSpark('gold', klines, '#c0891a'); }
+  } catch(e) { console.warn('Gold error:', e); }
+}
+
+/* ── Fetch Crypto (Binance free) ── */
+async function fetchCrypto() {
+  try {
+    const [btcTk, ethTk, klBTC, topTickers] = await Promise.all([
+      fetch(`${BINANCE}/ticker/24hr?symbol=BTCUSDT`).then(r => r.json()),
+      fetch(`${BINANCE}/ticker/24hr?symbol=ETHUSDT`).then(r => r.json()),
+      fetch(`${BINANCE}/klines?symbol=BTCUSDT&interval=1h&limit=168`).then(r => r.json()),
+      fetch(`${BINANCE}/ticker/24hr`).then(r => r.json()),
+    ]);
+
+    const btcPrice = +btcTk.lastPrice, btcChg = +btcTk.priceChangePercent;
+    const ethPrice = +ethTk.lastPrice, ethChg = +ethTk.priceChangePercent;
+
+    hubData.btc = { price: btcPrice, pct: btcChg };
+    setPriceCard('hub-btc', btcPrice, btcChg, 'live');
+
+    if (Array.isArray(klBTC)) {
+      const klines = klBTC.map(k => ({ t: k[0], c: +k[4] }));
+      drawHubSpark('btc', klines, '#f7931a');
+    }
+
+    // ETH/BTC ratio
+    const ratio = ethPrice / btcPrice;
+    $('eth-btc-ratio').textContent = ratio.toFixed(5);
+
+    // BTC dominance estimate (rough: BTC mcap vs top 20 USDT pairs)
+    if (Array.isArray(topTickers)) {
+      const usdtPairs = topTickers.filter(t => t.symbol.endsWith('USDT') && +t.quoteVolume > 0);
+      const btcVol = usdtPairs.find(t => t.symbol === 'BTCUSDT');
+      const totalVol = usdtPairs.reduce((s, t) => s + +t.quoteVolume, 0);
+      if (btcVol && totalVol) {
+        const dom = (+btcVol.quoteVolume / totalVol * 100).toFixed(1);
+        $('btc-dom').textContent = dom + '%';
+      }
+
+      // Alt season index (% of top alts outperforming BTC)
+      const top20 = usdtPairs
+        .filter(t => t.symbol !== 'BTCUSDT')
+        .sort((a, b) => +b.quoteVolume - +a.quoteVolume)
+        .slice(0, 20);
+      const outperforming = top20.filter(t => +t.priceChangePercent > btcChg).length;
+      const altIdx = Math.round(outperforming / 20 * 100);
+      const altEl = $('alt-season');
+      altEl.textContent = altIdx + '/100';
+      altEl.style.color = altIdx >= 75 ? 'var(--up)' : altIdx >= 50 ? 'var(--gold)' : 'var(--dn)';
+
+      // Top movers leaderboard
+      const CRYPTO_DB = {
+        BTCUSDT:{name:'Bitcoin',sym:'BTC',color:'#f7931a',icon:'₿'},
+        ETHUSDT:{name:'Ethereum',sym:'ETH',color:'#627eea',icon:'Ξ'},
+        SOLUSDT:{name:'Solana',sym:'SOL',color:'#9945ff',icon:'SOL'},
+        BNBUSDT:{name:'BNB',sym:'BNB',color:'#f3ba2f',icon:'BNB'},
+        XRPUSDT:{name:'Ripple',sym:'XRP',color:'#00aae4',icon:'XRP'},
+        ADAUSDT:{name:'Cardano',sym:'ADA',color:'#0052a4',icon:'ADA'},
+        AVAXUSDT:{name:'Avalanche',sym:'AVAX',color:'#e84142',icon:'AVAX'},
+        DOGEUSDT:{name:'Dogecoin',sym:'DOGE',color:'#c2a633',icon:'DOGE'},
+        DOTUSDT:{name:'Polkadot',sym:'DOT',color:'#e6007a',icon:'DOT'},
+        MATICUSDT:{name:'Polygon',sym:'POL',color:'#8247e5',icon:'POL'},
+      };
+      const known = usdtPairs.filter(t => CRYPTO_DB[t.symbol]).slice(0, 10);
+      const sorted = known.sort((a, b) => Math.abs(+b.priceChangePercent) - Math.abs(+a.priceChangePercent)).slice(0, 6);
+      $('crypto-movers').innerHTML = sorted.map((t, i) => {
+        const db = CRYPTO_DB[t.symbol];
+        const pct = +t.priceChangePercent;
+        const isUp = pct >= 0;
+        return `<div class="lb-row">
+          <div class="lb-rank">${i+1}</div>
+          <div class="lb-icon" style="background:${db.color}">${db.icon.slice(0,4)}</div>
+          <div><div class="lb-name">${db.name}</div><div class="lb-sym">${db.sym}</div></div>
+          <div class="lb-price">${fmtPrice(+t.lastPrice)}</div>
+          <div class="lb-change" style="color:${isUp?'var(--up)':'var(--dn)'}">${isUp?'+':''}${pct.toFixed(2)}%</div>
+        </div>`;
+      }).join('');
+    }
+  } catch(e) { console.warn('Crypto error:', e); }
+}
+
+/* ── Fetch ETF & Stocks via TwelveData (with cache) ── */
+async function fetchEquities() {
+  const ttl = getTTL('etf');
+  const mktOpen = isUSMarketOpen();
+
+  for (const [sym, id, color] of [['SPY','spy','#2eaa72'],['NVDA','nvda','#d94f63']]) {
+    const cKey = 'hub_eq_' + sym;
+    let data = Cache.get(cKey);
+    if (!data) {
+      try {
+        const r = await fetch(`${TD_API}/time_series?symbol=${sym}&interval=1h&outputsize=168&apikey=${TD_KEY}`);
+        const d = await r.json();
+        if (d.values && d.values.length) {
+          const klines = d.values.reverse().map(v => ({ t: new Date(v.datetime).getTime(), c: +v.close }));
+          const first = klines[0].c, last = klines[klines.length - 1].c;
+          data = { klines, price: last, pct: ((last - first) / first) * 100 };
+          Cache.set(cKey, data, ttl);
+        }
+      } catch(e) { console.warn(sym, e); }
+      await new Promise(r => setTimeout(r, 350));
+    }
+    if (data) {
+      const cacheLabel = mktOpen ? 'live ~3min' : 'clôture';
+      setPriceCard('hub-' + id, data.price, data.pct, cacheLabel);
+      drawHubSpark(id, data.klines, color);
+    }
+  }
+}
+
+/* ── Fear & Greed Index ── */
+async function fetchFearGreed() {
+  const cKey = 'hub_fg';
+  let data = Cache.get(cKey);
+  if (!data) {
+    try {
+      const r = await fetch('https://api.alternative.me/fng/?limit=1');
+      const d = await r.json();
+      if (d.data && d.data[0]) {
+        data = { value: +d.data[0].value, label: d.data[0].value_classification };
+        Cache.set(cKey, data, 3600_000); // 1h cache
+      }
+    } catch(e) { console.warn('F&G error:', e); }
+  }
+  if (!data) return;
+  $('fg-value').textContent = data.value;
+  $('fg-label').textContent = data.label;
+  $('fg-sub').textContent = `Mis à jour chaque heure`;
+  drawFearGreed(data.value);
+}
+
+function drawFearGreed(value) {
+  const cv = $('fg-canvas');
+  if (!cv) return;
+  const W = 140, H = 80, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H - 10, r = 60;
+  const start = Math.PI, end = 2 * Math.PI;
+
+  // Background arc
+  ctx.beginPath(); ctx.arc(cx, cy, r, start, end);
+  ctx.strokeStyle = 'var(--bg3)'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+
+  // Value arc
+  const pct = value / 100;
+  const arcEnd = start + pct * Math.PI;
+  const color = value < 25 ? '#d94f63' : value < 50 ? '#e8a820' : value < 75 ? '#2eaa72' : '#1d9660';
+  const grad = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+  grad.addColorStop(0, '#d94f63'); grad.addColorStop(0.5, '#e8a820'); grad.addColorStop(1, '#2eaa72');
+  ctx.beginPath(); ctx.arc(cx, cy, r, start, arcEnd);
+  ctx.strokeStyle = grad; ctx.lineWidth = 12; ctx.stroke();
+
+  // Needle
+  const angle = start + pct * Math.PI;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(angle) * (r - 10), cy + Math.sin(angle) * (r - 10));
+  ctx.strokeStyle = '#1a2148'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#1a2148'; ctx.fill();
+
+  $('fg-value').style.color = color;
+}
+
+/* ── Hub comparative chart ── */
+function drawHubChart() {
+  const cv = $('hub-canvas');
+  if (!cv) return;
+  const wrap = cv.parentElement, dpr = window.devicePixelRatio || 1;
+  const W = wrap.clientWidth - 40, H = 260;
+  if (W < 10) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const sources = [
+    { id: 'goldKlines', color: '#c0891a', label: 'Or' },
+    { id: 'btcKlines',  color: '#f7931a', label: 'BTC' },
+  ].filter(s => hubData[s.id] && hubData[s.id].length > 1);
+
+  if (!sources.length) {
+    ctx.fillStyle = '#8fa0c8'; ctx.font = '12px Outfit'; ctx.textAlign = 'center';
+    ctx.fillText('Chargement des données…', W / 2, H / 2); return;
+  }
+
+  const rM = 65, bM = 22, gW = W - rM, gH = H - bM;
+  const series = sources.map(s => {
+    const klines = hubData[s.id];
+    const base = klines[0].c;
+    return { ...s, pts: klines.map(k => ({ t: k.t, v: (k.c / base) * 100 })) };
+  });
+
+  let gMin = Infinity, gMax = -Infinity;
+  series.forEach(s => s.pts.forEach(p => { if (p.v < gMin) gMin = p.v; if (p.v > gMax) gMax = p.v; }));
+  const pad = (gMax - gMin) * .1 || 1;
+  gMin -= pad; gMax += pad;
+  const rng = gMax - gMin;
+  const ml  = Math.max(...series.map(s => s.pts.length));
+  const gY  = v => gH - ((v - gMin) / rng) * gH;
+  const gX  = i => (i / Math.max(ml - 1, 1)) * gW;
+
+  ctx.strokeStyle = 'rgba(92,111,224,0.06)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) { const y = gH * i / 5; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(gW, y); ctx.stroke(); }
+
+  const y100 = gY(100);
+  if (y100 > 0 && y100 < gH) {
+    ctx.beginPath(); ctx.setLineDash([4, 4]);
+    ctx.moveTo(0, y100); ctx.lineTo(gW, y100);
+    ctx.strokeStyle = 'rgba(92,111,224,0.2)'; ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  series.forEach(s => {
+    if (s.pts.length < 2) return;
+    const grad = ctx.createLinearGradient(0, 0, 0, gH);
+    grad.addColorStop(0, s.color + '22'); grad.addColorStop(1, s.color + '03');
+    ctx.beginPath(); ctx.moveTo(gX(0), gH);
+    s.pts.forEach((p, i) => ctx.lineTo(gX(i), gY(p.v)));
+    ctx.lineTo(gX(s.pts.length - 1), gH); ctx.closePath();
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.beginPath();
+    s.pts.forEach((p, i) => i ? ctx.lineTo(gX(i), gY(p.v)) : ctx.moveTo(gX(i), gY(p.v)));
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.stroke();
+
+    // Label at end
+    const lp = s.pts[s.pts.length - 1];
+    const lx = gX(s.pts.length - 1), ly = gY(lp.v);
+    ctx.fillStyle = s.color;
+    ctx.font = 'bold 9px JetBrains Mono'; ctx.textAlign = 'left';
+    ctx.fillText(s.label, gW + 6, ly + 3);
+  });
+
+  ctx.fillStyle = 'rgba(245,246,255,0.9)'; ctx.fillRect(gW, 0, rM, H);
+  ctx.strokeStyle = 'rgba(92,111,224,0.1)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(gW, 0); ctx.lineTo(gW, gH); ctx.stroke();
+  ctx.font = '9px JetBrains Mono'; ctx.fillStyle = '#8fa0c8'; ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const v = gMin + rng * (i / 4);
+    ctx.fillText(v.toFixed(1), gW + rM - 4, gY(v) + 3);
+  }
+  $('hub-chart-pts').textContent = ml + ' pts · 7 jours';
+}
+
+/* ── BTCKLINES store ── */
+async function fetchBTCKlines() {
+  const r = await fetch(`${BINANCE}/klines?symbol=BTCUSDT&interval=1h&limit=168`).then(r => r.json());
+  if (Array.isArray(r)) hubData.btcKlines = r.map(k => ({ t: k[0], c: +k[4] }));
+}
+
+/* ── INIT ── */
+async function init() {
+  renderMarketStatus();
+  setInterval(renderMarketStatus, 60_000);
+
+  await Promise.all([fetchGold(), fetchCrypto(), fetchBTCKlines()]);
+  drawHubChart();
+
+  // Equities after (sequential to avoid rate limit)
+  fetchEquities();
+  fetchFearGreed();
+
+  $('hub-dot').className = 'status-dot';
+  $('hub-status').textContent = new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) + ' · Live';
+
+  // Refresh
+  setInterval(fetchGold, 8_000);
+  setInterval(() => { fetchCrypto().then(drawHubChart); }, 30_000);
+  setInterval(fetchEquities, getTTL('etf'));
+}
+
+window.addEventListener('load', init);
+window.addEventListener('resize', () => setTimeout(drawHubChart, 100));
+</script>
+</body>
+</html>
